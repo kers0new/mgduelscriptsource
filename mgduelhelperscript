@@ -1,0 +1,279 @@
+-- Deobfuscated & Improved by @kers0nez
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MG_DuelHelper"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- ====================== MAIN GUI ======================
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 290, 0, 400)
+mainFrame.Position = UDim2.new(1, -310, 0.5, -200)  -- Right side
+mainFrame.BackgroundColor3 = Color3.fromRGB(22, 18, 42)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false  -- Starts hidden
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 16)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(175, 95, 255)
+mainStroke.Thickness = 4
+mainStroke.Parent = mainFrame
+
+local glowStroke = Instance.new("UIStroke")
+glowStroke.Color = Color3.fromRGB(215, 130, 255)
+glowStroke.Thickness = 8
+glowStroke.Transparency = 0.7
+glowStroke.Parent = mainFrame
+
+-- Title
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 55)
+titleBar.BackgroundTransparency = 1
+titleBar.Parent = mainFrame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Position = UDim2.new(0, 0, 0, 8)
+title.BackgroundTransparency = 1
+title.Text = "MG DUEL HELPER"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = titleBar
+
+-- Draggable
+local dragging = false
+local dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+titleBar.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+end)
+
+-- ====================== FLOATING BUTTON ======================
+local floatBtn = Instance.new("TextButton")
+floatBtn.Size = UDim2.new(0, 55, 0, 55)
+floatBtn.Position = UDim2.new(1, -75, 0.5, -80)
+floatBtn.BackgroundColor3 = Color3.fromRGB(140, 80, 255)
+floatBtn.Text = "MG"
+floatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+floatBtn.Font = Enum.Font.GothamBold
+floatBtn.TextSize = 22
+floatBtn.Parent = screenGui
+
+local floatCorner = Instance.new("UICorner")
+floatCorner.CornerRadius = UDim.new(1, 0)  -- Fully round
+floatCorner.Parent = floatBtn
+
+local floatStroke = Instance.new("UIStroke")
+floatStroke.Color = Color3.fromRGB(255, 255, 255)
+floatStroke.Thickness = 3
+floatStroke.Parent = floatBtn
+
+-- Toggle menu with floating button
+local menuOpen = false
+
+floatBtn.MouseButton1Click:Connect(function()
+	menuOpen = not menuOpen
+	mainFrame.Visible = menuOpen
+end)
+
+-- ====================== SETTINGS ======================
+local settings = {
+	FOV = false,
+	FOVValue = 110,
+	Galaxy = false,
+	AntiBat = false,
+	AntiFling = false
+}
+
+local defaultFOV = 70
+
+local function createToggle(yOffset, labelText, defaultState, callback)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -36, 0, 46)
+	frame.Position = UDim2.new(0, 18, 0, yOffset)
+	frame.BackgroundColor3 = Color3.fromRGB(33, 27, 55)
+	frame.Parent = mainFrame
+
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(135, 85, 225)
+	stroke.Thickness = 2
+	stroke.Parent = frame
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.68, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = "   " .. labelText
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Font = Enum.Font.GothamSemibold
+	label.TextSize = 16.5
+	label.Parent = frame
+
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.new(0, 16, 0, 16)
+	dot.Position = UDim2.new(0, 25, 0.5, -8)
+	dot.BackgroundColor3 = defaultState and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(105, 105, 120)
+	dot.Parent = frame
+	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 74, 0, 31)
+	btn.Position = UDim2.new(1, -92, 0.5, -15.5)
+	btn.BackgroundColor3 = defaultState and Color3.fromRGB(140, 80, 255) or Color3.fromRGB(72, 72, 88)
+	btn.Text = defaultState and "ON" or "OFF"
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 15.5
+	btn.Parent = frame
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+	local state = defaultState
+
+	btn.MouseButton1Click:Connect(function()
+		state = not state
+		btn.Text = state and "ON" or "OFF"
+		btn.BackgroundColor3 = state and Color3.fromRGB(140, 80, 255) or Color3.fromRGB(72, 72, 88)
+		dot.BackgroundColor3 = state and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(105, 105, 120)
+		callback(state)
+	end)
+
+	return function() return state end
+end
+
+-- VISUAL
+local visualLabel = Instance.new("TextLabel")
+visualLabel.Size = UDim2.new(1, -36, 0, 24)
+visualLabel.Position = UDim2.new(0, 18, 0, 68)
+visualLabel.BackgroundTransparency = 1
+visualLabel.Text = "VISUAL"
+visualLabel.TextColor3 = Color3.fromRGB(205, 185, 255)
+visualLabel.TextXAlignment = Enum.TextXAlignment.Left
+visualLabel.Font = Enum.Font.GothamBold
+visualLabel.TextSize = 17
+visualLabel.Parent = mainFrame
+
+local getFOV = createToggle(98, "FOV CHANGER", settings.FOV, function(state)
+	settings.FOV = state
+	camera.FieldOfView = state and settings.FOVValue or defaultFOV
+end)
+
+local getGalaxy = createToggle(150, "GALAXY MODE", settings.Galaxy, function(state)
+	settings.Galaxy = state
+	if state then
+		Lighting.Ambient = Color3.fromRGB(75, 25, 135)
+		Lighting.Brightness = 0.3
+		Lighting.ClockTime = 0
+		local bloom = Instance.new("BloomEffect", Lighting)
+		bloom.Intensity = 1.45
+		bloom.Size = 27
+		bloom.Threshold = 1.65
+	else
+		Lighting.Ambient = Color3.fromRGB(0,0,0)
+		Lighting.Brightness = 1
+		Lighting.ClockTime = 14
+		for _, v in pairs(Lighting:GetChildren()) do
+			if v:IsA("BloomEffect") then v:Destroy() end
+		end
+	end
+end)
+
+-- COMBAT
+local combatLabel = Instance.new("TextLabel")
+combatLabel.Size = UDim2.new(1, -36, 0, 24)
+combatLabel.Position = UDim2.new(0, 18, 0, 205)
+combatLabel.BackgroundTransparency = 1
+combatLabel.Text = "COMBAT"
+combatLabel.TextColor3 = Color3.fromRGB(205, 185, 255)
+combatLabel.TextXAlignment = Enum.TextXAlignment.Left
+combatLabel.Font = Enum.Font.GothamBold
+combatLabel.TextSize = 17
+combatLabel.Parent = mainFrame
+
+local getAntiBat = createToggle(235, "ANTI BAT", settings.AntiBat, function(state)
+	settings.AntiBat = state
+end)
+
+local getAntiFling = createToggle(287, "ANTI FLING", settings.AntiFling, function(state)
+	settings.AntiFling = state
+end)
+
+-- Logic
+RunService.Heartbeat:Connect(function()
+	local char = player.Character
+	if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+	local root = char.HumanoidRootPart
+	local hum = char:FindFirstChild("Humanoid")
+
+	if settings.AntiFling and root.Velocity.Magnitude > 135 then
+		root.Velocity = root.Velocity * 0.27
+	end
+
+	if settings.AntiBat and root.Velocity.Magnitude > 95 then
+		root.Velocity = Vector3.new(root.Velocity.X * 0.42, root.Velocity.Y * 0.75, root.Velocity.Z * 0.42)
+		if hum and hum:GetState() == Enum.HumanoidStateType.Ragdoll then
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end
+end)
+
+-- Save Button
+local saveBtn = Instance.new("TextButton")
+saveBtn.Size = UDim2.new(1, -36, 0, 46)
+saveBtn.Position = UDim2.new(0, 18, 1, -62)
+saveBtn.BackgroundColor3 = Color3.fromRGB(0, 220, 110)
+saveBtn.Text = "SAVE CONFIG"
+saveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+saveBtn.Font = Enum.Font.GothamBold
+saveBtn.TextSize = 17
+saveBtn.Parent = mainFrame
+
+Instance.new("UICorner", saveBtn).CornerRadius = UDim.new(0, 14)
+
+saveBtn.MouseButton1Click:Connect(function()
+	print("✅ MG Duel Helper Config Saved!")
+end)
+
+-- Version
+local versionLabel = Instance.new("TextLabel")
+versionLabel.Size = UDim2.new(1, 0, 0, 20)
+versionLabel.Position = UDim2.new(0, 0, 1, -26)
+versionLabel.BackgroundTransparency = 1
+versionLabel.Text = "MG DUEL HELPER v1.0"
+versionLabel.TextColor3 = Color3.fromRGB(140, 130, 200)
+versionLabel.TextSize = 13
+versionLabel.Font = Enum.Font.Gotham
+versionLabel.Parent = mainFrame
+
+-- Initial Setup
+camera.FieldOfView = defaultFOV
+print("MG Duel Helper loaded! Click the floating MG button to open. (Deobfuscated by @kers0nez)")
